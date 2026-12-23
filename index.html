@@ -4,8 +4,9 @@
 <meta name="theme-color" content="#c8102e"><link rel="icon" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#2b060d;color:#fff;overflow:hidden}
-#app{display:grid;grid-template-columns:1fr 300px;height:100dvh}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#2b060d;color:#fff;overflow:hidden;position:fixed;inset:0}
+/* Forced landscape: JS sizes #app as a landscape box and rotates it 90deg when the phone is portrait */
+#app{display:grid;grid-template-columns:minmax(0,1fr) clamp(185px,32%,300px);position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);transform-origin:center center;background:#2b060d}
 #stage{position:relative;overflow:hidden;background:#000}
 #scene{position:absolute;inset:-3%;transition:transform 2.8s ease-in-out}
 #scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;opacity:0;transition:opacity .45s ease}
@@ -22,16 +23,16 @@ h2{margin:12px 0 7px;font-size:16px}.grid{display:grid;grid-template-columns:1fr
 button{border:0;border-radius:16px;padding:12px 7px;background:#c8102e;color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 12px #c8102e44}
 button:active{transform:scale(.96)}button.alt{background:#fff;color:#b30024;border:2px solid #ffb3c1}
 #install{width:100%;background:#ffb020;color:#5c2b00;margin-top:10px}
-#rotate{display:none}
-@media(orientation:portrait){#app{grid-template-columns:1fr 230px}#rotate{display:block;position:absolute;top:54px;right:10px;z-index:7;background:#ffb020;color:#5c2b00;font-weight:900;padding:8px 12px;border-radius:99px}}
-@media(max-width:700px){#app{grid-template-columns:1fr 205px}#top b{font-size:18px}#bubble{font-size:15px}button{font-size:13px;padding:10px 4px}}
+#full{position:absolute;top:10px;right:10px;z-index:8;background:#ffb020;color:#5c2b00;padding:9px 13px;border-radius:99px;font-size:14px}
+/* .short = landscape height of a phone (also when rotated from portrait) */
+#app.short #top b{font-size:18px}#app.short #bubble{font-size:15px;padding:9px 12px;left:12px;bottom:12px}#app.short button{font-size:13px;padding:9px 4px}#app.short #full{font-size:13px;padding:8px 11px}#app.short h2{margin:9px 0 5px;font-size:14px}#app.short .bar{margin:4px 0;font-size:12px}#app.short #side{padding:9px}
 </style></head><body>
 <div id="app">
  <main id="stage">
   <div id="scene"><img id="a" class="on" alt="Cell"><img id="b" alt="Cell"></div>
   <div id="fx"></div>
   <div id="top"><b>🧸 Cell 🌸</b><span class="pill">🪙 <span id="coins">0</span></span><span class="pill">⭐ Nível <span id="level">1</span></span></div>
-  <div id="rotate">🔄 Vira o celular deitado</div>
+  <button id="full" onclick="goLandscape()">⛶ Horizontal</button>
   <div id="bubble">Oi! Eu sou a Cell! 🧸🌸</div>
  </main>
  <aside id="side">
@@ -83,7 +84,30 @@ function game(){act('play');let got=0;fx(['⭐','⭐','🌟'],16);let iv=setInte
 setInterval(()=>{if(!sleeping&&Date.now()>busyUntil){let acts=['hug','play','eat','wave'];act(acts[Math.floor(Math.random()*acts.length)])}},11000);
 setInterval(()=>{['fome','limpeza','energia','alegria'].forEach(k=>S[k]=Math.max(0,S[k]-.25));bars()},60000);
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
-document.getElementById('install').onclick=async()=>{if(deferred){deferred.prompt()}else say('No menu do navegador, toca em Instalar aplicativo 📲')};
+document.getElementById('install').onclick=async()=>{goLandscape();if(deferred){deferred.prompt()}else say('No menu do navegador, toca em Instalar aplicativo 📲')};
+
+/* ---- Forced horizontal (landscape) ---- */
+function fit(){
+  var vv=window.visualViewport;
+  var w=Math.round(vv?vv.width:innerWidth), h=Math.round(vv?vv.height:innerHeight);
+  var app=document.getElementById('app');
+  var portrait=h>w;
+  // Landscape box: long side = long side of screen, short side = short side.
+  var appW=portrait?h:w, appH=portrait?w:h;
+  app.style.width=appW+'px'; app.style.height=appH+'px';
+  app.style.transform='translate(-50%,-50%)'+(portrait?' rotate(90deg)':'');
+  app.classList.toggle('short',appH<520);
+  app.dataset.mode=portrait?'forced-landscape':'landscape';
+}
+addEventListener('resize',fit); addEventListener('orientationchange',()=>setTimeout(fit,60));
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+async function goLandscape(){
+  try{ if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); }catch(e){}
+  try{ if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('landscape'); }catch(e){}
+  setTimeout(fit,80);
+}
+document.addEventListener('fullscreenchange',()=>setTimeout(fit,80));
+fit();
 bars();idle();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=6');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=7');
 </script></body></html>
