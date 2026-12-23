@@ -111,15 +111,55 @@ input{width:100%;padding:14px;border:2px solid #ffb3b3;border-radius:16px;font:i
 .coinFly{position:absolute;font-size:28px;animation:coinUp 1.4s ease-out forwards}
 @keyframes coinUp{to{transform:translateY(-150px) rotate(240deg);opacity:0}}
 .heart{font-size:34px}
+
+.petImg{animation:aliveBob 2.2s ease-in-out infinite}
+@keyframes aliveBob{0%,100%{transform:scale(1.02) translateY(0) rotate(-.6deg)}30%{transform:scale(1.06) translateY(-10px) rotate(.6deg)}55%{transform:scale(1.04) translateY(-3px) rotate(0)}75%{transform:scale(1.07) translateY(-12px) rotate(-.8deg)}}
+#petWrap.eating .petImg.on{animation:chew .36s ease-in-out 9}
+#petWrap.bathing .petImg.on{animation:wiggle .5s ease-in-out 7}
+#petWrap.brushing .petImg.on{animation:chew .42s ease-in-out 7}
+#petWrap.perfume .petImg.on{animation:happySway .7s ease-in-out 5}
+#petWrap.hugging .petImg.on{animation:squeeze .65s ease-in-out 4}
+#petWrap.sniff .petImg.on{animation:sniff .8s ease-in-out 3}
+#petWrap.playing .petImg.on{animation:jump .62s ease-in-out 6}
+#petWrap.waving .petImg.on{animation:waveRock .55s ease-in-out 6}
+@keyframes waveRock{0%,100%{transform:scale(1.05) rotate(-2.4deg) translateY(-4px)}50%{transform:scale(1.08) rotate(2.4deg) translateY(-12px)}}
+#petWrap.sadFace .petImg.on{animation:sadDroop 1.4s ease-in-out infinite}
+@keyframes sadDroop{0%,100%{transform:scale(1.02) translateY(2px) rotate(-1deg);filter:saturate(.85)}50%{transform:scale(1.03) translateY(7px) rotate(1deg);filter:saturate(.95)}}
+.room.sleep .petImg.on{animation:sleepBreathe 3.6s ease-in-out infinite;filter:brightness(.85) saturate(.9)}
+#bubble.pop{animation:bubblePop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes bubblePop{0%{transform:scale(.82) rotate(-2deg)}60%{transform:scale(1.09) rotate(1deg)}100%{transform:scale(1)}}
+.prop.waveHand{font-size:62px;right:4%;top:8%;animation:waveHand .5s ease-in-out 6 alternate}
+@keyframes waveHand{from{transform:rotate(-22deg)}to{transform:rotate(26deg) translateY(-8px)}}
+.prop.eyeSpark{font-size:30px;animation:eyeSpark .9s ease-in-out infinite alternate}
+@keyframes eyeSpark{from{transform:scale(.7) rotate(-12deg);opacity:.55}to{transform:scale(1.35) rotate(14deg);opacity:1}}
+
+/* ===== HORIZONTAL / VÍDEO VIVO v4 ===== */
+main{max-width:1120px}
+#rotateHint{display:none;background:#5a0a18;color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:16px;text-align:center;box-shadow:0 8px 22px #5a0a1844}
+#rotateHint button{background:#fff;color:#c8102e;border-radius:999px;padding:8px 14px;font-weight:900;margin-left:8px}
+@media(orientation:portrait){#rotateHint{display:block}}
+#petWrap{width:100%;aspect-ratio:16/9;margin:10px auto 4px}
+.petImg{object-fit:cover;background:#ffd9d9;animation:none!important}/* movimento é do VÍDEO, não balanço da tela */
+@media(orientation:landscape){
+ main{padding:8px 12px 84px}
+ header{padding:7px 14px}header b{font-size:17px}
+ .room{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(220px,1fr);grid-template-areas:"video bubble" "video name" "video sub";column-gap:16px;align-items:center;min-height:0;padding:12px;text-align:left}
+ #petWrap{grid-area:video;margin:0}
+ #bubble{grid-area:bubble;justify-self:start;font-size:17px}
+ .room h1{grid-area:name;font-size:34px}
+ .room .sub{grid-area:sub;font-size:16px}
+ .bars{grid-template-columns:repeat(4,1fr)}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style></head><body>
 <header><b>🧸 Bichinho da Cell 🌸</b><div class="pill">🪙 <span id="coins">0</span></div></header>
 <main>
+<div id="rotateHint">🔄 <b>Vira o celular deitado</b> pra ver a Cell viva em tela horizontal! <button id="fsBtn">⛶ Tela horizontal</button></div>
 <section class="room" id="room">
 <div class="decor" style="left:10px;top:54px">🧸</div><div class="decor" style="right:12px;top:60px">🌸</div><div class="decor" style="left:14px;bottom:16px">🌼</div><div class="decor" style="right:14px;bottom:16px">🧸</div>
 <div id="bubble">Oi! Eu sou a Cell! Cuida de mim? 🧸🌸</div>
-<div id="petWrap" title="Fazer carinho"><div id="zzz">💤</div><div id="accessory"></div><img class="petImg on" id="petA" src="assets/cell-idle.jpg" alt="Cell acenando e sorrindo"><img class="petImg" id="petB" src="assets/cell-eat.jpg" alt="Cell"><div id="scene"></div><div id="sceneLabel"></div></div>
-<h1 id="petName">Cell</h1><p class="sub">Nível <b id="level">1</b> • <span id="xpText">0 XP</span> • Toque nela pra fazer carinho 💗</p>
+<div id="petWrap" title="Fazer carinho"><div id="zzz">💤</div><div id="accessory"></div><video class="petImg on" id="petA" src="assets/cell-viva-idle-v4.mp4" poster="assets/cell-viva-idle-v4.jpg" muted loop autoplay playsinline preload="auto" aria-label="Cell viva acenando"></video><video class="petImg" id="petB" src="assets/cell-viva-eat-v4.mp4" poster="assets/cell-viva-eat-v4.jpg" muted loop playsinline preload="auto" aria-label="Cell viva"></video><div id="scene"></div><div id="sceneLabel"></div></div>
+<h1 id="petName">Cell</h1><p class="sub">Nível <b id="level">1</b> • <span id="xpText">0 XP</span> • Toque nela pra fazer carinho 💗 • <b>v4 viva!</b></p>
 </section>
 <div class="bars">
 <div class="bar"><label>🍔 Fome <span id="vHunger"></span></label><div class="track"><div class="fill" id="bHunger"></div></div></div>
@@ -183,14 +223,14 @@ if(!S||typeof S!=="object")S={name:"Cell",coins:120,level:1,xp:0,hunger:80,clean
 const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
 function decay(){let mins=(Date.now()-S.last)/60000;if(mins>0){if(S.sleeping){S.energy=clamp(S.energy+mins*2);if(S.energy>=100){S.sleeping=false;say("Acordei cheia de energia! ☀️🧸")}}else{S.hunger=clamp(S.hunger-mins*.25);S.clean=clamp(S.clean-mins*.15);S.energy=clamp(S.energy-mins*.2);S.happy=clamp(S.happy-mins*.18)}S.last=Date.now()}}
 function save(){S.last=Date.now();localStorage.setItem("bichinhoCell",JSON.stringify(S))}
-function say(t){$("bubble").textContent=t}
+function say(t){let b=$("bubble");b.textContent=t;b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
 function toast(t){let e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),2200)}
 function xp(n){S.xp+=n;let need=S.level*100;if(S.xp>=need){S.xp-=need;S.level++;S.coins+=50;toast("🎉 Nível "+S.level+"! +50 moedas");say("Subi de nível! Obrigada! 👑🌸")}}
 function render(){decay();$("coins").textContent=S.coins;$("level").textContent=S.level;$("xpText").textContent=S.xp+" XP";$("petName").textContent=S.name;$("nameInput").value=S.name;$("accessory").textContent=S.accessory;$("zzz").style.display=S.sleeping?"block":"none";$("room").classList.toggle("sleep",S.sleeping);$("room").className="room"+(S.sleeping?" sleep":"")+(S.frame?" "+S.frame:"")+($("scene").dataset.kind==="bath"?" bathing":"");$("sleepBtn").textContent=S.sleeping?"☀️ Acordar a Cell":"🌙 Pôr a Cell pra dormir";
 [["Hunger",S.hunger],["Clean",S.clean],["Energy",S.energy],["Happy",S.happy]].forEach(([k,v])=>{$("b"+k).style.width=v+"%";$("v"+k).textContent=v+"%"});
 if(S.sleeping&&$("scene").dataset.kind!=="sleep")playScene("sleep","","😴 A Cell está dormindo...");if(!S.sleeping&&$("scene").dataset.kind==="sleep")clearScene();
-if(!S.sleeping&&!$("scene").dataset.kind)setSceneImage(moodScene());
-if(!S.sleeping){if(S.hunger<25)say("Tô com fominha... 🍔");else if(S.clean<25)say("Preciso de um banho 🫧");else if(S.energy<25)say("Tô cansadinha... 😴");else if(S.happy<25)say("Brinca comigo? 🎮🧸")}
+if(!S.sleeping&&!$("scene").dataset.kind&&!autoTimer)setSceneImage(moodScene());
+if(!S.sleeping&&!$("scene").dataset.kind){if(S.hunger<25)say("Tô com fominha... 🍔");else if(S.clean<25)say("Preciso de um banho 🫧");else if(S.energy<25)say("Tô cansadinha... 😴");else if(S.happy<25)say("Brinca comigo? 🎮🧸")}
 save()}
 function fx(txt){let h=document.createElement("div");h.className="heart";h.textContent=txt;h.style.left=(35+Math.random()*30)+"%";h.style.top="45%";$("room").appendChild(h);setTimeout(()=>h.remove(),1250)}
 
@@ -201,19 +241,30 @@ function prop(cls,txt,style){let e=document.createElement("div");e.className=cls
 function hearts(n,emojis){for(let i=0;i<n;i++)setTimeout(()=>fx(emojis[i%emojis.length]),i*260)}
 
 /* ===== Cenas vivas: troca de imagem de verdade ===== */
-const SCENE_IMG={idle:"assets/cell-idle.jpg",eat:"assets/cell-eat.jpg",bath:"assets/cell-bath.jpg",sleep:"assets/cell-sleep.jpg",brush:"assets/cell-brush.jpg",play:"assets/cell-play.jpg",sad:"assets/cell-sad.jpg",hug:"assets/cell-hug.jpg",pet:"assets/cell-hug.jpg",flower:"assets/cell-idle.jpg",perfume:"assets/cell-idle.jpg",gift:"assets/cell-play.jpg"};
-Object.values(SCENE_IMG).forEach(u=>{let i=new Image();i.src=u});
+const SCENE_IMG={idle:"assets/cell-viva-idle-v4.jpg",eat:"assets/cell-viva-eat-v4.jpg",bath:"assets/cell-viva-bath-v4.jpg",sleep:"assets/cell-viva-sleep-v4.jpg",brush:"assets/cell-viva-brush-v4.jpg",play:"assets/cell-viva-play-v4.jpg",sad:"assets/cell-viva-sad-v4.jpg",hug:"assets/cell-viva-hug-v4.jpg",pet:"assets/cell-viva-hug-v4.jpg",flower:"assets/cell-viva-idle-v4.jpg",perfume:"assets/cell-viva-idle-v4.jpg",gift:"assets/cell-viva-play-v4.jpg"};
+const SCENE_VIDEO={idle:"assets/cell-viva-idle-v4.mp4",eat:"assets/cell-viva-eat-v4.mp4",bath:"assets/cell-viva-bath-v4.mp4",sleep:"assets/cell-viva-sleep-v4.mp4",brush:"assets/cell-viva-idle-v4.mp4",play:"assets/cell-viva-play-v4.mp4",sad:"assets/cell-viva-idle-v4.mp4",hug:"assets/cell-viva-idle-v4.mp4",pet:"assets/cell-viva-idle-v4.mp4",flower:"assets/cell-viva-idle-v4.mp4",perfume:"assets/cell-viva-idle-v4.mp4",gift:"assets/cell-viva-play-v4.mp4"};
+Object.values(SCENE_VIDEO).forEach(u=>{let v=document.createElement("video");v.muted=true;v.preload="auto";v.src=u});
 let petFlip=false,currentScene="idle";
-function setSceneImage(kind){let url=SCENE_IMG[kind]||SCENE_IMG.idle;if(currentScene===kind)return;currentScene=kind;
+function setSceneImage(kind){let url=SCENE_VIDEO[kind]||SCENE_VIDEO.idle;
+ let cur=$(petFlip?"petB":"petA");
+ if(currentScene===kind&&cur.getAttribute("src")===url){cur.play&&cur.play().catch(()=>{});return}
+ currentScene=kind;
  let show=$(petFlip?"petA":"petB"),hide=$(petFlip?"petB":"petA");petFlip=!petFlip;
- show.src=url;show.alt="Cell "+kind;
- requestAnimationFrame(()=>{show.classList.add("on");hide.classList.remove("on")})}
+ if(show.getAttribute("src")!==url){show.src=url;show.poster=SCENE_IMG[kind]||SCENE_IMG.idle}
+ show.muted=true;show.loop=true;show.playsInline=true;
+ let pr=show.play&&show.play();if(pr&&pr.catch)pr.catch(()=>{});
+ requestAnimationFrame(()=>{show.classList.add("on");hide.classList.remove("on");
+   setTimeout(()=>{if(!hide.classList.contains("on")&&hide.pause)hide.pause()},950)})}
 function moodScene(){if(S.sleeping)return"sleep";if(S.hunger<30||S.happy<25||S.clean<25||S.energy<25)return"sad";return"idle"}
-function playScene(kind,emoji,label){
+let autoTimer=null,autoIdx=0,autoPauseUntil=0;
+function playScene(kind,emoji,label,isAuto){
+  if(!isAuto){clearTimeout(autoTimer);autoTimer=null}
   if(kind!=="sleep"&&S.sleeping)return;
   clearScene();$("scene").dataset.kind=kind;setSceneImage(kind);
   let lab=$("sceneLabel");lab.textContent=label;void lab.offsetWidth;lab.className="show";
   let wrap=$("petWrap");
+  if(kind==="idle"){wrap.className="waving";prop("prop waveHand","👋");prop("prop eyeSpark","✨","left:36%;top:20%");prop("prop eyeSpark","✨","left:58%;top:18%;animation-delay:.35s");hearts(5,["💗","🌸","✨"])}
+  if(kind==="sad"){wrap.className="sadFace";prop("prop eyeSpark","💧","left:38%;top:26%");hearts(2,["💧","🧸"])}
   if(kind==="eat"){wrap.className="eating";prop("prop food",emoji);
     for(let i=0;i<7;i++)setTimeout(()=>prop("crumb","✨","left:"+(42+Math.random()*14)+"%;top:34%"),500+i*330);
     hearts(5,["💗","❤️","🌸"])}
@@ -240,8 +291,40 @@ function playScene(kind,emoji,label){
   if(kind==="gift"){wrap.className="playing";prop("prop giftProp","🎁");
     for(let i=0;i<8;i++)setTimeout(()=>prop("coinFly","🪙","left:"+(28+Math.random()*42)+"%;top:58%"),350+i*190);
     hearts(4,["🎁","💗"])}
-  sceneTimer=setTimeout(()=>{if(!S.sleeping){clearScene();setSceneImage(moodScene())}},kind==="bath"?4200:3600);
+  sceneTimer=setTimeout(()=>{if(!S.sleeping){clearScene();scheduleAuto(500)}},isAuto?3000:(kind==="bath"?4200:3600));
 }
+
+/* ===== VIDA AUTOMÁTICA: ela vive sozinha ao abrir, sem tocar ===== */
+const AUTO_LIFE=[
+ ["idle","","👋 Oi! Eu sou a Cell!","Oi! Eu sou a Cell! Olha eu viva! 👋🧸🌸"],
+ ["hug","","🧸 Abraçando o ursinho...","Abraço de ursinho! 🧸💗"],
+ ["play","","🎮 Pulando e brincando...","Vamos brincar? 🎮⭐"],
+ ["eat","🍓","🍓 Comendo moranguinho...","Hummm, moranguinho! 🍓💗"],
+ ["flower","","🌸 Cheirando a florzinha...","Que cheirinho bom! 🌸"],
+ ["pet","","🤲 Carinho...","Adoro carinho! 💗🧸"],
+ ["idle","","👋 Acenando pra você!","Tô aqui, viva! Cuida de mim? 👋🌸"]
+];
+function scheduleAuto(delay){
+  clearTimeout(autoTimer);
+  if(S.sleeping){autoTimer=null;return}
+  let wait=Math.max(delay||0,autoPauseUntil-Date.now(),0);
+  autoTimer=setTimeout(runAuto,wait);
+}
+function runAuto(){
+  autoTimer=null;
+  if(S.sleeping)return;
+  if(document.hidden){scheduleAuto(1500);return}
+  let low=S.hunger<30||S.happy<25||S.clean<25||S.energy<25;
+  if(low&&autoIdx%3===2){
+    say(S.hunger<30?"Tô com fominha... me alimenta? 🍔":S.clean<25?"Preciso de um banho 🫧":S.energy<25?"Tô cansadinha... 😴":"Brinca comigo? 🎮🧸");
+    playScene("sad","","🥺 A Cell tá tristinha...",true);autoIdx++;return;
+  }
+  let step=AUTO_LIFE[autoIdx%AUTO_LIFE.length];autoIdx++;
+  say(step[3]);playScene(step[0],step[1],step[2],true);
+}
+$("fsBtn").onclick=async()=>{try{await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){toast("Vira o celular deitado 🔄")}};
+document.addEventListener("pointerdown",()=>{document.querySelectorAll("video.petImg.on").forEach(v=>v.play&&v.play().catch(()=>{}))},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.sleeping&&!$("scene").dataset.kind)scheduleAuto(400)});
 function act(a){if(S.sleeping&&a!=="wake"){toast("💤 Ela tá dormindo...");return}
 if(a==="pet"){S.happy=clamp(S.happy+6);xp(2);say("Adoro carinho! 💗🧸");playScene("pet","","🤲 Fazendo carinho na Cell...")}
 if(a==="hug"){S.happy=clamp(S.happy+10);xp(3);say("Abraço de ursinho! 🧸💗");playScene("hug","","🧸 Abraçando a Cell...")}
@@ -264,14 +347,16 @@ $("resetBtn").onclick=()=>{if(confirm("Recomeçar do zero?")){localStorage.remov
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.p));window.scrollTo({top:0,behavior:"smooth"})});
 let gameTimer=null;
 function endGame(score,label){clearInterval(gameTimer);let reward=score*2;S.coins+=reward;S.happy=clamp(S.happy+12);S.energy=clamp(S.energy-8);xp(10);$("gameScore").textContent=label+": "+score+" • +"+reward+" moedas 🪙";say("Foi divertido! +"+reward+" moedas 🎮🧸");render();playScene("play","","🎮 A Cell brincou e ganhou moedas!")}
-function spawnGame(emoji,secs,label){if(S.sleeping)return toast("💤 Ela tá dormindo");playScene("play","","🎮 A Cell está brincando!");let area=$("gameArea");area.innerHTML="";let score=0,left=secs;$("gameScore").textContent=label+" • 0 • "+left+"s";
+function spawnGame(emoji,secs,label){if(S.sleeping)return toast("💤 Ela tá dormindo");autoPauseUntil=Date.now()+secs*1000+1500;playScene("play","","🎮 A Cell está brincando!");let area=$("gameArea");area.innerHTML="";let score=0,left=secs;$("gameScore").textContent=label+" • 0 • "+left+"s";
 function spawn(){let b=document.createElement("button");b.className="star";b.textContent=emoji;b.style.left=Math.random()*82+"%";b.style.top=Math.random()*78+"%";b.onclick=()=>{score++;b.remove();$("gameScore").textContent=label+" • "+score+" • "+left+"s";spawn()};area.appendChild(b);setTimeout(()=>{if(b.parentNode){b.remove();spawn()}},1400)}
 spawn();clearInterval(gameTimer);gameTimer=setInterval(()=>{left--;$("gameScore").textContent=label+" • "+score+" • "+left+"s";if(left<=0){area.innerHTML="<p style='text-align:center;padding:24px;font-weight:800'>Fim! 🎉</p>";endGame(score,label)}},1000)}
 $("starsBtn").onclick=()=>spawnGame("⭐",20,"Estrelas");
 $("bubblesBtn").onclick=()=>spawnGame("🫧",20,"Bolhas");
-$("tapsBtn").onclick=()=>{if(S.sleeping)return toast("💤 Ela tá dormindo");playScene("play","","🎮 A Cell está brincando!");let area=$("gameArea");let score=0,left=10;area.innerHTML="<button class='big' id='tapBtn' style='height:100%;margin:0;font-size:28px'>👆 TOCA! TOCA! 🧸</button>";$("tapBtn").onclick=()=>{score++;$("gameScore").textContent="Toques • "+score+" • "+left+"s"};clearInterval(gameTimer);gameTimer=setInterval(()=>{left--;if(left<=0){area.innerHTML="<p style='text-align:center;padding:24px;font-weight:800'>Fim! 🎉</p>";endGame(Math.floor(score/3),"Toques")}},1000)};
+$("tapsBtn").onclick=()=>{if(S.sleeping)return toast("💤 Ela tá dormindo");autoPauseUntil=Date.now()+11500;playScene("play","","🎮 A Cell está brincando!");let area=$("gameArea");let score=0,left=10;area.innerHTML="<button class='big' id='tapBtn' style='height:100%;margin:0;font-size:28px'>👆 TOCA! TOCA! 🧸</button>";$("tapBtn").onclick=()=>{score++;$("gameScore").textContent="Toques • "+score+" • "+left+"s"};clearInterval(gameTimer);gameTimer=setInterval(()=>{left--;if(left<=0){area.innerHTML="<p style='text-align:center;padding:24px;font-weight:800'>Fim! 🎉</p>";endGame(Math.floor(score/3),"Toques")}},1000)};
 let deferred=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e});
 $("installBtn").onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null}else toast("No menu do navegador: Adicionar à tela inicial 📲")};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-setInterval(render,60000);render();
+if("serviceWorker" in navigator){let hadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register("sw.js?v=4").then(r=>r.update()).catch(()=>{});
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!sessionStorage.getItem("cellV4Reload")){sessionStorage.setItem("cellV4Reload","1");location.reload()}})}
+setInterval(render,60000);render();scheduleAuto(350); /* vida automática ao abrir */
 </script></body></html>
