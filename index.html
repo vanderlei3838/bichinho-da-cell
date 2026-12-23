@@ -48,6 +48,7 @@ button:active{transform:scale(.96)}button.alt{background:#fff;color:#b30024;bord
    <button onclick="act('brush')">🪥 Dentes</button><button onclick="act('sleep')">😴 Dormir</button>
    <button onclick="act('play')">🎮 Brincar</button><button onclick="act('hug')">🧸 Abraço</button>
    <button class="alt" onclick="act('wave')">👋 Acenar</button><button class="alt" onclick="gift()">🎁 Presente</button>
+   <button class="alt" onclick="act('perfume')">🌸 Perfume</button><button class="alt" onclick="act('flower')">🌼 Florzinha</button>
   </div>
   <h2>Comidinhas 🪙</h2><div class="grid" id="foods"></div>
   <h2>Joguinho</h2><button style="width:100%" onclick="game()">⭐ Pegar estrelas</button>
@@ -62,6 +63,22 @@ let S=JSON.parse(localStorage.getItem('bichinhoCellV6')||'null')||{fome:80,limpe
 let cur='wave',frame=0,timer=null,front=document.getElementById('a'),back=document.getElementById('b'),busyUntil=0,sleeping=false;
 const save=()=>localStorage.setItem('bichinhoCellV6',JSON.stringify(S));
 const say=t=>document.getElementById('bubble').textContent=t;
+/* ---- Voz da Cell (voz feminina da Alexa, clips pt-BR) ---- */
+const VOICE={welcome:'Oi! Eu sou a Cell! Que bom te ver! 🧸🌸',wave:'Oiii! Eu sou a Cell! 👋',eat:'Hmm, que delícia! Adorei! 🍓',bath:'Banho de espuma! Que gostoso! 🫧',sleep:'Boa noite... vou dormir abraçada no meu ursinho. 💤',brush:'Dentinhos limpinhos e brilhando! ✨',play:'Vamos brincar! Eu adoro! 🎮',hug:'Abraço no ursinho! Te amo! 🧸',sad:'Tô tristinha... cuida de mim, por favor? 🥺',perfume:'Hmm, que cheirinho gostoso! 🌸',flower:'Que florzinha linda! Obrigada! 🌼',coins:'Moedinhas! Obrigada! 🪙',install:'Toca em instalar aplicativo pra me deixar no seu celular! 📲'};
+let voiceAudio=null,lastVoiceAt=0;
+Object.keys(VOICE).forEach(n=>{let a=new Audio('assets/voz/cell-'+n+'.mp3');a.preload='auto'});
+function speak(name,force){
+  if(!VOICE[name])return;
+  say(VOICE[name]);
+  if(!AC)return; /* só depois do toque que destrava o som */
+  let now=Date.now(); if(!force&&now-lastVoiceAt<2200)return; lastVoiceAt=now;
+  try{
+    if(voiceAudio){voiceAudio.pause();voiceAudio.currentTime=0}
+    voiceAudio=new Audio('assets/voz/cell-'+name+'.mp3');
+    voiceAudio.volume=1;
+    setTimeout(()=>{voiceAudio.play().catch(()=>{})},260);
+  }catch(e){}
+}
 /* ---- Efeitos sonoros (WebAudio, sem arquivos) ---- */
 let AC=null,masterGain=null,ambientGain=null,noiseBuf=null,ambientTimer=null,padStep=0;
 let ambientOn=localStorage.getItem('bichinhoCellAmbient')!=='off';
@@ -83,7 +100,7 @@ function ensureAudio(){
     return true;
   }catch(e){return false}
 }
-function unlockSound(e){if(e)e.stopPropagation(); if(ensureAudio()){sfx('wave'); say('Som ligado! 🔊 Oi! Eu sou a Cell! 🧸🌸')}}
+function unlockSound(e){if(e)e.stopPropagation(); if(ensureAudio()){sfx('wave'); speak('welcome',true)}}
 function toggleAmbient(e){
   if(e)e.stopPropagation();
   if(!AC){ambientOn=true;localStorage.setItem('bichinhoCellAmbient','on');unlockSound();updateSoundBtn();return}
@@ -167,26 +184,27 @@ function bars(){let labels={fome:'🍓 Fome',limpeza:'🫧 Limpeza',energia:'⚡
  document.getElementById('bars').innerHTML=Object.keys(labels).map(k=>'<div class="bar">'+labels[k]+' '+Math.round(S[k])+'%<div class="track"><div class="fill" style="width:'+Math.max(0,Math.min(100,S[k]))+'%"></div></div></div>').join('');
  document.getElementById('coins').textContent=S.coins;document.getElementById('level').textContent=1+Math.floor(S.xp/100);save()}
 function gain(xp,coins){S.xp+=xp;S.coins+=(coins||0);bars()}
-function idle(){if(sleeping)return;let low=Math.min(S.fome,S.limpeza,S.energia,S.alegria);
- if(low<28){if(AC)sfx('sad');playSeq('sad',900);say('Tô tristinha... cuida de mim? 🥺')}else{playSeq('wave');say('Oi! Eu sou a Cell! 🧸🌸')}}
-function act(name){busyUntil=Date.now()+5200;
- if(name==='sleep'){sleeping=true;sfx('sleep');playSeq('sleep',1400);say('Boa noite... 💤');fx(['💤','🌙','⭐'],8);S.energia=Math.min(100,S.energia+45);gain(8);setTimeout(()=>{sleeping=false;idle()},9000);return}
+function idle(quiet){if(sleeping)return;let low=Math.min(S.fome,S.limpeza,S.energia,S.alegria);
+ if(low<28){if(AC)sfx('sad');playSeq('sad',900);if(quiet)say(VOICE.sad);else speak('sad')}else{playSeq('wave');if(quiet)say(VOICE.wave);else speak('wave')}}
+function act(name,opt){opt=opt||{};busyUntil=Date.now()+5200;
+ if(name==='sleep'){sleeping=true;sfx('sleep');playSeq('sleep',1400);speak('sleep',true);fx(['💤','🌙','⭐'],8);S.energia=Math.min(100,S.energia+45);gain(8);setTimeout(()=>{sleeping=false;idle()},9000);return}
  sleeping=false;
- const msg={eat:'Hmm, que delícia! 🍓',bath:'Banho de espuma! 🫧',brush:'Dentinhos limpinhos! ✨',play:'Vamos brincar! 🎮',hug:'Abraço no ursinho! 🧸',wave:'Oiii! 👋'};
- sfx(name);playSeq(name,name==='bath'?900:480);say(msg[name]);
+ const seq={perfume:'hug',flower:'wave'}[name]||name;
+ const snd={perfume:'hug',flower:'wave'}[name]||name;
+ sfx(snd);playSeq(seq,name==='bath'?900:480);speak(opt.voice||name,true);if(opt.msg)say(opt.msg);
  fx(name==='bath'?['🫧','💧','🫧']:name==='eat'?['🍓','💖','✨']:name==='play'?['⭐','🎈','💖']:['💖','🌸','🧸'],12);
  if(name==='eat')S.fome=Math.min(100,S.fome+28);if(name==='bath')S.limpeza=100;if(name==='brush')S.limpeza=Math.min(100,S.limpeza+12);
- if(name==='play'){S.alegria=100;S.energia=Math.max(0,S.energia-8)}if(name==='hug'||name==='wave')S.alegria=Math.min(100,S.alegria+18);
- gain(10);setTimeout(()=>{if(Date.now()>=busyUntil-100)idle()},5400)}
+ if(name==='play'){S.alegria=100;S.energia=Math.max(0,S.energia-8)}if(name==='hug'||name==='wave'||name==='perfume'||name==='flower')S.alegria=Math.min(100,S.alegria+18);
+ gain(10);setTimeout(()=>{if(Date.now()>=busyUntil-100)idle(true)},5400)}
 const FOODS=[['🍎 Maçã',10],['🍌 Banana',12],['🍰 Bolo',25],['🍕 Pizza',30],['🥛 Leite',15],['🍓 Morango',18]];
 document.getElementById('foods').innerHTML=FOODS.map((f,i)=>'<button class="alt" onclick="buy('+i+')">'+f[0]+'<br>'+f[1]+' 🪙</button>').join('');
-function buy(i){let c=FOODS[i][0],p=FOODS[i][1];if(S.coins<p){sfx('sad');say('Faltam moedinhas! Joga pra ganhar ⭐');return}S.coins-=p;sfx('coins');act('eat');say('Comendo '+c+'! 😋');bars()}
-function gift(){let today=new Date().toDateString();if(S.gift===today){say('Presente de hoje já peguei! 🎁');return}S.gift=today;S.coins+=60;act('hug');setTimeout(()=>sfx('coins'),450);say('Presente! +60 moedas 🎁');bars()}
-function game(){act('play');let got=0;fx(['⭐','⭐','🌟'],16);let iv=setInterval(()=>{got+=5;S.coins+=5;sfx('coins');bars();if(got>=30){clearInterval(iv);say('Você pegou as estrelas! +30 🪙')}},450)}
+function buy(i){let c=FOODS[i][0],p=FOODS[i][1];if(S.coins<p){sfx('sad');speak('sad',true);say('Faltam moedinhas! Joga pra ganhar ⭐');return}S.coins-=p;sfx('coins');act('eat');say('Hmm, que delícia! Comendo '+c+'! 😋');bars()}
+function gift(){let today=new Date().toDateString();if(S.gift===today){speak('coins',true);say('Presente de hoje já peguei! 🎁');return}S.gift=today;S.coins+=60;act('hug',{voice:'coins',msg:'Presente! +60 moedas 🎁'});setTimeout(()=>sfx('coins'),450);bars()}
+function game(){act('play');let got=0;fx(['⭐','⭐','🌟'],16);let iv=setInterval(()=>{got+=5;S.coins+=5;sfx('coins');bars();if(got>=30){clearInterval(iv);speak('coins',true);say('Você pegou as estrelas! +30 🪙')}},450)}
 setInterval(()=>{if(!sleeping&&Date.now()>busyUntil){let acts=['hug','play','eat','wave'];act(acts[Math.floor(Math.random()*acts.length)])}},11000);
 setInterval(()=>{['fome','limpeza','energia','alegria'].forEach(k=>S[k]=Math.max(0,S[k]-.25));bars()},60000);
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
-document.getElementById('install').onclick=async()=>{goLandscape();if(deferred){deferred.prompt()}else say('No menu do navegador, toca em Instalar aplicativo 📲')};
+document.getElementById('install').onclick=async()=>{ensureAudio();speak('install',true);goLandscape();if(deferred){deferred.prompt()}};
 
 /* ---- Forced horizontal (landscape) ---- */
 function fit(){
@@ -211,5 +229,5 @@ async function goLandscape(){
 document.addEventListener('fullscreenchange',()=>setTimeout(fit,80));
 fit();
 bars();idle();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=8');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=9');
 </script></body></html>
