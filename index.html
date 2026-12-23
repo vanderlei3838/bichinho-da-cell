@@ -24,6 +24,10 @@ button{border:0;border-radius:16px;padding:12px 7px;background:#c8102e;color:#ff
 button:active{transform:scale(.96)}button.alt{background:#fff;color:#b30024;border:2px solid #ffb3c1}
 #install{width:100%;background:#ffb020;color:#5c2b00;margin-top:10px}
 #full{position:absolute;top:10px;right:10px;z-index:8;background:#ffb020;color:#5c2b00;padding:9px 13px;border-radius:99px;font-size:14px}
+#soundBtn{position:absolute;top:56px;right:10px;z-index:8;background:#fff;color:#b30024;padding:8px 12px;border-radius:99px;font-size:14px;border:2px solid #ffb3c1}
+#soundUnlock{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:9;background:#ffb020;color:#5c2b00;padding:14px 22px;border-radius:99px;font-size:19px;box-shadow:0 10px 28px #0009;animation:pulseSom 1.1s ease-in-out infinite alternate;white-space:nowrap}
+@keyframes pulseSom{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
+#app.short #soundBtn{top:50px;font-size:12px;padding:7px 10px}#app.short #soundUnlock{bottom:58px;font-size:16px;padding:11px 18px}
 /* .short = landscape height of a phone (also when rotated from portrait) */
 #app.short #top b{font-size:18px}#app.short #bubble{font-size:15px;padding:9px 12px;left:12px;bottom:12px}#app.short button{font-size:13px;padding:9px 4px}#app.short #full{font-size:13px;padding:8px 11px}#app.short h2{margin:9px 0 5px;font-size:14px}#app.short .bar{margin:4px 0;font-size:12px}#app.short #side{padding:9px}
 </style></head><body>
@@ -33,6 +37,8 @@ button:active{transform:scale(.96)}button.alt{background:#fff;color:#b30024;bord
   <div id="fx"></div>
   <div id="top"><b>🧸 Cell 🌸</b><span class="pill">🪙 <span id="coins">0</span></span><span class="pill">⭐ Nível <span id="level">1</span></span></div>
   <button id="full" onclick="goLandscape()">⛶ Horizontal</button>
+  <button id="soundBtn" onclick="toggleAmbient(event)">🔊 Ambiente</button>
+  <button id="soundUnlock" onclick="unlockSound(event)">🔊 Tocar para som</button>
   <div id="bubble">Oi! Eu sou a Cell! 🧸🌸</div>
  </main>
  <aside id="side">
@@ -56,6 +62,102 @@ let S=JSON.parse(localStorage.getItem('bichinhoCellV6')||'null')||{fome:80,limpe
 let cur='wave',frame=0,timer=null,front=document.getElementById('a'),back=document.getElementById('b'),busyUntil=0,sleeping=false;
 const save=()=>localStorage.setItem('bichinhoCellV6',JSON.stringify(S));
 const say=t=>document.getElementById('bubble').textContent=t;
+/* ---- Efeitos sonoros (WebAudio, sem arquivos) ---- */
+let AC=null,masterGain=null,ambientGain=null,noiseBuf=null,ambientTimer=null,padStep=0;
+let ambientOn=localStorage.getItem('bichinhoCellAmbient')!=='off';
+function ensureAudio(){
+  try{
+    if(!AC){
+      const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return false;
+      AC=new Ctx();
+      const comp=AC.createDynamicsCompressor();
+      masterGain=AC.createGain(); masterGain.gain.value=.9;
+      ambientGain=AC.createGain(); ambientGain.gain.value=ambientOn?1:0;
+      masterGain.connect(comp); ambientGain.connect(masterGain); comp.connect(AC.destination);
+      noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);
+      const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(AC.state==='suspended')AC.resume();
+    const b=document.getElementById('soundUnlock'); if(b)b.style.display='none';
+    startAmbient();
+    return true;
+  }catch(e){return false}
+}
+function unlockSound(e){if(e)e.stopPropagation(); if(ensureAudio()){sfx('wave'); say('Som ligado! 🔊 Oi! Eu sou a Cell! 🧸🌸')}}
+function toggleAmbient(e){
+  if(e)e.stopPropagation();
+  if(!AC){ambientOn=true;localStorage.setItem('bichinhoCellAmbient','on');unlockSound();updateSoundBtn();return}
+  ensureAudio(); ambientOn=!ambientOn;
+  localStorage.setItem('bichinhoCellAmbient',ambientOn?'on':'off');
+  if(ambientGain)ambientGain.gain.setTargetAtTime(ambientOn?1:0,AC.currentTime,.15);
+  if(ambientOn){startAmbient();sfx('hug')}else if(ambientTimer){clearInterval(ambientTimer);ambientTimer=null}
+  updateSoundBtn(); say(ambientOn?'Música e passarinhos ligados 🔊':'Ambiente desligado 🔇');
+}
+function updateSoundBtn(){const b=document.getElementById('soundBtn'); if(b)b.textContent=ambientOn?'🔊 Ambiente':'🔇 Ambiente'}
+function tone(f,dur,opt){
+  if(!AC)return; opt=opt||{};
+  const t=AC.currentTime+(opt.delay||0),o=AC.createOscillator(),g=AC.createGain();
+  o.type=opt.type||'sine'; o.frequency.setValueAtTime(f,t);
+  if(opt.slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,opt.slide),t+dur);
+  const v=opt.vol==null?.16:opt.vol;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(v,t+(opt.attack||.015));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(opt.ambient?ambientGain:masterGain);
+  o.start(t); o.stop(t+dur+.05);
+}
+function noise(dur,opt){
+  if(!AC||!noiseBuf)return; opt=opt||{};
+  const t=AC.currentTime+(opt.delay||0),src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  src.buffer=noiseBuf; src.loop=true;
+  f.type=opt.filter||'lowpass'; f.frequency.setValueAtTime(opt.freq||800,t);
+  if(opt.slide)f.frequency.exponentialRampToValueAtTime(opt.slide,t+dur);
+  f.Q.value=opt.q||.8;
+  const v=opt.vol==null?.12:opt.vol;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(v,t+.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(opt.ambient?ambientGain:masterGain);
+  src.start(t); src.stop(t+dur+.05);
+}
+function sfx(name){
+  if(!AC)return;
+  if(name==='tap'){tone(720,.09,{type:'triangle',vol:.10,slide:520})}
+  else if(name==='wave'){[659,880,1047,880].forEach((f,i)=>tone(f,.20,{type:'triangle',vol:.15,delay:i*.13}))}
+  else if(name==='eat'){for(let i=0;i<4;i++){noise(.16,{freq:520,slide:180,vol:.20,delay:i*.34});tone(190,.13,{type:'sine',vol:.13,slide:95,delay:i*.34+.03})}tone(1175,.25,{type:'triangle',vol:.10,delay:1.42})}
+  else if(name==='bath'){noise(1.8,{filter:'bandpass',freq:900,slide:1500,vol:.055,q:.6});for(let i=0;i<12;i++){const f=420+Math.random()*650;tone(f,.22,{vol:.075,delay:i*.15,slide:f*1.8})}}
+  else if(name==='brush'){for(let i=0;i<8;i++)noise(.13,{filter:'highpass',freq:2600,vol:.075,delay:i*.17});tone(1568,.3,{type:'triangle',vol:.09,delay:1.4})}
+  else if(name==='sleep'){[523,659,784,659,698,659,587,523].forEach((f,i)=>tone(f,.62,{type:'triangle',vol:.075,delay:i*.55,attack:.08}))}
+  else if(name==='play'){[0,.38,.76].forEach(d=>tone(320,.34,{type:'sine',vol:.16,slide:920,delay:d}));[1047,1319,1568].forEach((f,i)=>tone(f,.22,{type:'triangle',vol:.11,delay:1.12+i*.13}))}
+  else if(name==='hug'){[523,659,784].forEach(f=>tone(f,.85,{type:'triangle',vol:.085,attack:.06}));[1319,1568,2093].forEach((f,i)=>tone(f,.28,{vol:.07,delay:.22+i*.16}))}
+  else if(name==='sad'){[392,330,262].forEach((f,i)=>tone(f,.42,{type:'triangle',vol:.12,delay:i*.34,slide:f*.94}))}
+  else if(name==='coins'){for(let i=0;i<3;i++){tone(988,.13,{type:'square',vol:.055,delay:i*.16});tone(1319,.30,{type:'square',vol:.05,delay:i*.16+.07})}}
+}
+function birdChirp(){
+  if(!AC||!ambientOn||sleeping)return;
+  const base=2200+Math.random()*900;
+  for(let i=0;i<2;i++)tone(base,.13,{vol:.028,delay:i*.18,slide:base*1.35,ambient:true});
+}
+function softPad(){
+  if(!AC||!ambientOn||sleeping)return;
+  const chords=[[262,330,392],[220,262,330],[175,220,262],[196,247,294]];
+  chords[padStep++%chords.length].forEach(f=>tone(f,3.8,{type:'triangle',vol:.022,attack:.7,ambient:true}));
+}
+function startAmbient(){
+  if(!AC||!ambientOn||ambientTimer)return;
+  softPad(); setTimeout(birdChirp,700);
+  let n=0;
+  ambientTimer=setInterval(()=>{n++; if(n%2===0)softPad(); else birdChirp()},2100);
+}
+/* Navegador só libera som depois de um toque: qualquer interação destrava. */
+addEventListener('pointerdown',()=>ensureAudio(),{capture:true});
+addEventListener('keydown',()=>ensureAudio(),{capture:true});
+document.addEventListener('click',e=>{
+  ensureAudio();
+  if(e.target.closest('button')&&e.target.id!=='soundUnlock'&&e.target.id!=='soundBtn')sfx('tap');
+},true);
+updateSoundBtn();
+
 function show(name){let src=F(name);if(front.src.endsWith(src))return;back.onload=()=>{back.classList.add('on');front.classList.remove('on');let t=front;front=back;back=t};back.src=src;if(back.complete&&back.naturalWidth)back.onload()}
 function playSeq(name,ms){ms=ms||520;cur=name;frame=0;clearInterval(timer);show(SEQ[name][0]);
  timer=setInterval(()=>{frame=(frame+1)%SEQ[name].length;show(SEQ[name][frame])},ms);
@@ -66,21 +168,21 @@ function bars(){let labels={fome:'🍓 Fome',limpeza:'🫧 Limpeza',energia:'⚡
  document.getElementById('coins').textContent=S.coins;document.getElementById('level').textContent=1+Math.floor(S.xp/100);save()}
 function gain(xp,coins){S.xp+=xp;S.coins+=(coins||0);bars()}
 function idle(){if(sleeping)return;let low=Math.min(S.fome,S.limpeza,S.energia,S.alegria);
- if(low<28){playSeq('sad',900);say('Tô tristinha... cuida de mim? 🥺')}else{playSeq('wave');say('Oi! Eu sou a Cell! 🧸🌸')}}
+ if(low<28){if(AC)sfx('sad');playSeq('sad',900);say('Tô tristinha... cuida de mim? 🥺')}else{playSeq('wave');say('Oi! Eu sou a Cell! 🧸🌸')}}
 function act(name){busyUntil=Date.now()+5200;
- if(name==='sleep'){sleeping=true;playSeq('sleep',1400);say('Boa noite... 💤');fx(['💤','🌙','⭐'],8);S.energia=Math.min(100,S.energia+45);gain(8);setTimeout(()=>{sleeping=false;idle()},9000);return}
+ if(name==='sleep'){sleeping=true;sfx('sleep');playSeq('sleep',1400);say('Boa noite... 💤');fx(['💤','🌙','⭐'],8);S.energia=Math.min(100,S.energia+45);gain(8);setTimeout(()=>{sleeping=false;idle()},9000);return}
  sleeping=false;
  const msg={eat:'Hmm, que delícia! 🍓',bath:'Banho de espuma! 🫧',brush:'Dentinhos limpinhos! ✨',play:'Vamos brincar! 🎮',hug:'Abraço no ursinho! 🧸',wave:'Oiii! 👋'};
- playSeq(name,name==='bath'?900:480);say(msg[name]);
+ sfx(name);playSeq(name,name==='bath'?900:480);say(msg[name]);
  fx(name==='bath'?['🫧','💧','🫧']:name==='eat'?['🍓','💖','✨']:name==='play'?['⭐','🎈','💖']:['💖','🌸','🧸'],12);
  if(name==='eat')S.fome=Math.min(100,S.fome+28);if(name==='bath')S.limpeza=100;if(name==='brush')S.limpeza=Math.min(100,S.limpeza+12);
  if(name==='play'){S.alegria=100;S.energia=Math.max(0,S.energia-8)}if(name==='hug'||name==='wave')S.alegria=Math.min(100,S.alegria+18);
  gain(10);setTimeout(()=>{if(Date.now()>=busyUntil-100)idle()},5400)}
 const FOODS=[['🍎 Maçã',10],['🍌 Banana',12],['🍰 Bolo',25],['🍕 Pizza',30],['🥛 Leite',15],['🍓 Morango',18]];
 document.getElementById('foods').innerHTML=FOODS.map((f,i)=>'<button class="alt" onclick="buy('+i+')">'+f[0]+'<br>'+f[1]+' 🪙</button>').join('');
-function buy(i){let c=FOODS[i][0],p=FOODS[i][1];if(S.coins<p){say('Faltam moedinhas! Joga pra ganhar ⭐');return}S.coins-=p;act('eat');say('Comendo '+c+'! 😋');bars()}
-function gift(){let today=new Date().toDateString();if(S.gift===today){say('Presente de hoje já peguei! 🎁');return}S.gift=today;S.coins+=60;act('hug');say('Presente! +60 moedas 🎁');bars()}
-function game(){act('play');let got=0;fx(['⭐','⭐','🌟'],16);let iv=setInterval(()=>{got+=5;S.coins+=5;bars();if(got>=30){clearInterval(iv);say('Você pegou as estrelas! +30 🪙')}},450)}
+function buy(i){let c=FOODS[i][0],p=FOODS[i][1];if(S.coins<p){sfx('sad');say('Faltam moedinhas! Joga pra ganhar ⭐');return}S.coins-=p;sfx('coins');act('eat');say('Comendo '+c+'! 😋');bars()}
+function gift(){let today=new Date().toDateString();if(S.gift===today){say('Presente de hoje já peguei! 🎁');return}S.gift=today;S.coins+=60;act('hug');setTimeout(()=>sfx('coins'),450);say('Presente! +60 moedas 🎁');bars()}
+function game(){act('play');let got=0;fx(['⭐','⭐','🌟'],16);let iv=setInterval(()=>{got+=5;S.coins+=5;sfx('coins');bars();if(got>=30){clearInterval(iv);say('Você pegou as estrelas! +30 🪙')}},450)}
 setInterval(()=>{if(!sleeping&&Date.now()>busyUntil){let acts=['hug','play','eat','wave'];act(acts[Math.floor(Math.random()*acts.length)])}},11000);
 setInterval(()=>{['fome','limpeza','energia','alegria'].forEach(k=>S[k]=Math.max(0,S[k]-.25));bars()},60000);
 let deferred;addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
@@ -109,5 +211,5 @@ async function goLandscape(){
 document.addEventListener('fullscreenchange',()=>setTimeout(fit,80));
 fit();
 bars();idle();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=7');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js?v=8');
 </script></body></html>
