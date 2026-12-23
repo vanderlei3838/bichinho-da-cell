@@ -245,14 +245,15 @@ const SCENE_IMG={idle:"assets/cell-viva-idle-v4.jpg",eat:"assets/cell-viva-eat-v
 const SCENE_VIDEO={idle:"assets/cell-viva-idle-v4.mp4",eat:"assets/cell-viva-eat-v4.mp4",bath:"assets/cell-viva-bath-v4.mp4",sleep:"assets/cell-viva-sleep-v4.mp4",brush:"assets/cell-viva-idle-v4.mp4",play:"assets/cell-viva-play-v4.mp4",sad:"assets/cell-viva-idle-v4.mp4",hug:"assets/cell-viva-idle-v4.mp4",pet:"assets/cell-viva-idle-v4.mp4",flower:"assets/cell-viva-idle-v4.mp4",perfume:"assets/cell-viva-idle-v4.mp4",gift:"assets/cell-viva-play-v4.mp4"};
 Object.values(SCENE_VIDEO).forEach(u=>{let v=document.createElement("video");v.muted=true;v.preload="auto";v.src=u});
 let petFlip=false,currentScene="idle";
+function safePlay(v){try{let pr=v&&v.play&&v.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 function setSceneImage(kind){let url=SCENE_VIDEO[kind]||SCENE_VIDEO.idle;
  let cur=$(petFlip?"petB":"petA");
- if(currentScene===kind&&cur.getAttribute("src")===url){cur.play&&cur.play().catch(()=>{});return}
+ if(currentScene===kind&&cur.getAttribute("src")===url){safePlay(cur);return}
  currentScene=kind;
  let show=$(petFlip?"petA":"petB"),hide=$(petFlip?"petB":"petA");petFlip=!petFlip;
  if(show.getAttribute("src")!==url){show.src=url;show.poster=SCENE_IMG[kind]||SCENE_IMG.idle}
  show.muted=true;show.loop=true;show.playsInline=true;
- let pr=show.play&&show.play();if(pr&&pr.catch)pr.catch(()=>{});
+ safePlay(show);
  requestAnimationFrame(()=>{show.classList.add("on");hide.classList.remove("on");
    setTimeout(()=>{if(!hide.classList.contains("on")&&hide.pause)hide.pause()},950)})}
 function moodScene(){if(S.sleeping)return"sleep";if(S.hunger<30||S.happy<25||S.clean<25||S.energy<25)return"sad";return"idle"}
@@ -323,7 +324,7 @@ function runAuto(){
   say(step[3]);playScene(step[0],step[1],step[2],true);
 }
 $("fsBtn").onclick=async()=>{try{await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape")}catch(e){toast("Vira o celular deitado 🔄")}};
-document.addEventListener("pointerdown",()=>{document.querySelectorAll("video.petImg.on").forEach(v=>v.play&&v.play().catch(()=>{}))},{passive:true});
+document.addEventListener("pointerdown",()=>{document.querySelectorAll("video.petImg.on").forEach(v=>safePlay(v))},{passive:true});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!S.sleeping&&!$("scene").dataset.kind)scheduleAuto(400)});
 function act(a){if(S.sleeping&&a!=="wake"){toast("💤 Ela tá dormindo...");return}
 if(a==="pet"){S.happy=clamp(S.happy+6);xp(2);say("Adoro carinho! 💗🧸");playScene("pet","","🤲 Fazendo carinho na Cell...")}
