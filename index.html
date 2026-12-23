@@ -38,8 +38,11 @@ input{width:100%;padding:14px;border:2px solid #ffb3b3;border-radius:16px;font:i
 .frameTeal #pet{box-shadow:0 14px 34px #0004,0 0 0 5px #00a6a6,0 0 38px #39d5d5}
 
 /* ===== Cenas animadas da Cell ===== */
-#pet{animation:breathe 3s ease-in-out infinite}
-@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.012)}}
+#petWrap{aspect-ratio:1}
+.petImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:36px;border:6px solid #fff;box-shadow:0 14px 34px #0004,0 0 0 4px #c8102e,0 0 34px #ff5a7388;opacity:0;transition:opacity .9s ease;animation:kenburns 7s ease-in-out infinite alternate}
+.petImg.on{opacity:1}
+@keyframes kenburns{from{transform:scale(1) translateY(0)}to{transform:scale(1.07) translateY(-6px)}}
+#pet{display:none}
 #scene{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;border-radius:36px}
 #sceneLabel{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) scale(.8);z-index:6;background:#c8102e;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px #0006;opacity:0;white-space:nowrap;max-width:96%;font-size:15px}
 #sceneLabel.show{animation:labelPop .45s cubic-bezier(.2,1.6,.4,1) forwards}
@@ -115,7 +118,7 @@ input{width:100%;padding:14px;border:2px solid #ffb3b3;border-radius:16px;font:i
 <section class="room" id="room">
 <div class="decor" style="left:10px;top:54px">🧸</div><div class="decor" style="right:12px;top:60px">🌸</div><div class="decor" style="left:14px;bottom:16px">🌼</div><div class="decor" style="right:14px;bottom:16px">🧸</div>
 <div id="bubble">Oi! Eu sou a Cell! Cuida de mim? 🧸🌸</div>
-<div id="petWrap" title="Fazer carinho"><div id="zzz">💤</div><div id="accessory"></div><img id="pet" src="assets/cell-avatar.jpg" alt="Cell treinando com ursinho e flores"><div id="scene"></div><div id="sceneLabel"></div></div>
+<div id="petWrap" title="Fazer carinho"><div id="zzz">💤</div><div id="accessory"></div><img class="petImg on" id="petA" src="assets/cell-idle.jpg" alt="Cell acenando e sorrindo"><img class="petImg" id="petB" src="assets/cell-eat.jpg" alt="Cell"><div id="scene"></div><div id="sceneLabel"></div></div>
 <h1 id="petName">Cell</h1><p class="sub">Nível <b id="level">1</b> • <span id="xpText">0 XP</span> • Toque nela pra fazer carinho 💗</p>
 </section>
 <div class="bars">
@@ -186,6 +189,7 @@ function xp(n){S.xp+=n;let need=S.level*100;if(S.xp>=need){S.xp-=need;S.level++;
 function render(){decay();$("coins").textContent=S.coins;$("level").textContent=S.level;$("xpText").textContent=S.xp+" XP";$("petName").textContent=S.name;$("nameInput").value=S.name;$("accessory").textContent=S.accessory;$("zzz").style.display=S.sleeping?"block":"none";$("room").classList.toggle("sleep",S.sleeping);$("room").className="room"+(S.sleeping?" sleep":"")+(S.frame?" "+S.frame:"")+($("scene").dataset.kind==="bath"?" bathing":"");$("sleepBtn").textContent=S.sleeping?"☀️ Acordar a Cell":"🌙 Pôr a Cell pra dormir";
 [["Hunger",S.hunger],["Clean",S.clean],["Energy",S.energy],["Happy",S.happy]].forEach(([k,v])=>{$("b"+k).style.width=v+"%";$("v"+k).textContent=v+"%"});
 if(S.sleeping&&$("scene").dataset.kind!=="sleep")playScene("sleep","","😴 A Cell está dormindo...");if(!S.sleeping&&$("scene").dataset.kind==="sleep")clearScene();
+if(!S.sleeping&&!$("scene").dataset.kind)setSceneImage(moodScene());
 if(!S.sleeping){if(S.hunger<25)say("Tô com fominha... 🍔");else if(S.clean<25)say("Preciso de um banho 🫧");else if(S.energy<25)say("Tô cansadinha... 😴");else if(S.happy<25)say("Brinca comigo? 🎮🧸")}
 save()}
 function fx(txt){let h=document.createElement("div");h.className="heart";h.textContent=txt;h.style.left=(35+Math.random()*30)+"%";h.style.top="45%";$("room").appendChild(h);setTimeout(()=>h.remove(),1250)}
@@ -195,9 +199,19 @@ let sceneTimer=null;
 function clearScene(){clearTimeout(sceneTimer);$("scene").innerHTML="";$("scene").dataset.kind="";$("sceneLabel").className="";$("sceneLabel").textContent="";$("petWrap").className="";$("room").classList.remove("bathing")}
 function prop(cls,txt,style){let e=document.createElement("div");e.className=cls;e.textContent=txt||"";if(style)e.style.cssText=style;$("scene").appendChild(e);return e}
 function hearts(n,emojis){for(let i=0;i<n;i++)setTimeout(()=>fx(emojis[i%emojis.length]),i*260)}
+
+/* ===== Cenas vivas: troca de imagem de verdade ===== */
+const SCENE_IMG={idle:"assets/cell-idle.jpg",eat:"assets/cell-eat.jpg",bath:"assets/cell-bath.jpg",sleep:"assets/cell-sleep.jpg",brush:"assets/cell-brush.jpg",play:"assets/cell-play.jpg",sad:"assets/cell-sad.jpg",hug:"assets/cell-hug.jpg",pet:"assets/cell-hug.jpg",flower:"assets/cell-idle.jpg",perfume:"assets/cell-idle.jpg",gift:"assets/cell-play.jpg"};
+Object.values(SCENE_IMG).forEach(u=>{let i=new Image();i.src=u});
+let petFlip=false,currentScene="idle";
+function setSceneImage(kind){let url=SCENE_IMG[kind]||SCENE_IMG.idle;if(currentScene===kind)return;currentScene=kind;
+ let show=$(petFlip?"petA":"petB"),hide=$(petFlip?"petB":"petA");petFlip=!petFlip;
+ show.src=url;show.alt="Cell "+kind;
+ requestAnimationFrame(()=>{show.classList.add("on");hide.classList.remove("on")})}
+function moodScene(){if(S.sleeping)return"sleep";if(S.hunger<30||S.happy<25||S.clean<25||S.energy<25)return"sad";return"idle"}
 function playScene(kind,emoji,label){
   if(kind!=="sleep"&&S.sleeping)return;
-  clearScene();$("scene").dataset.kind=kind;
+  clearScene();$("scene").dataset.kind=kind;setSceneImage(kind);
   let lab=$("sceneLabel");lab.textContent=label;void lab.offsetWidth;lab.className="show";
   let wrap=$("petWrap");
   if(kind==="eat"){wrap.className="eating";prop("prop food",emoji);
@@ -226,7 +240,7 @@ function playScene(kind,emoji,label){
   if(kind==="gift"){wrap.className="playing";prop("prop giftProp","🎁");
     for(let i=0;i<8;i++)setTimeout(()=>prop("coinFly","🪙","left:"+(28+Math.random()*42)+"%;top:58%"),350+i*190);
     hearts(4,["🎁","💗"])}
-  sceneTimer=setTimeout(()=>{if(!S.sleeping)clearScene()},kind==="bath"?3800:3200);
+  sceneTimer=setTimeout(()=>{if(!S.sleeping){clearScene();setSceneImage(moodScene())}},kind==="bath"?4200:3600);
 }
 function act(a){if(S.sleeping&&a!=="wake"){toast("💤 Ela tá dormindo...");return}
 if(a==="pet"){S.happy=clamp(S.happy+6);xp(2);say("Adoro carinho! 💗🧸");playScene("pet","","🤲 Fazendo carinho na Cell...")}
@@ -243,7 +257,7 @@ document.querySelectorAll("[data-food]").forEach(b=>b.onclick=()=>{let f=FOODS[+
 $("shop").innerHTML=SHOP.map((s,i)=>`<button class="card" data-shop="${i}"><span>${s[0]}</span>${s[1]}<br><small>${s[2]} 🪙</small></button>`).join("");
 document.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{let s=SHOP[+b.dataset.shop];if(!S.owned.includes(s[0])){if(S.coins<s[2])return toast("Sem moedas! Brinca pra ganhar 🎮");S.coins-=s[2];S.owned.push(s[0]);toast("Comprou "+s[1]+"! 🎉")}S.accessory=S.accessory===s[0]?"":s[0];S.happy=clamp(S.happy+5);xp(4);say("Olha como fiquei linda! "+s[0]+"🌸");render()});
 document.querySelectorAll("[data-frame]").forEach(b=>b.onclick=()=>{let f=b.dataset.frame;if(!S.framesOwned.includes(f)){if(S.coins<80)return toast("Sem moedas! Brinca pra ganhar 🎮");S.coins-=80;S.framesOwned.push(f)}S.frame=f;render();toast("Moldura trocada! 🖼️")});
-$("sleepBtn").onclick=()=>{S.sleeping=!S.sleeping;say(S.sleeping?"Boa noite... 💤🧸":"Acordei! ☀️🌸");if(!S.sleeping)clearScene();render();if(!S.sleeping)playScene("play","","☀️ A Cell acordou!")};
+$("sleepBtn").onclick=()=>{S.sleeping=!S.sleeping;say(S.sleeping?"Boa noite... 💤🧸":"Acordei! ☀️🌸");if(!S.sleeping){clearScene();setSceneImage("idle")}render();if(!S.sleeping)playScene("play","","☀️ A Cell acordou!")};
 $("giftBtn").onclick=()=>{let today=new Date().toDateString();if(S.gift===today)return toast("Presente de hoje já pegou 🎁");S.gift=today;S.coins+=60;xp(5);toast("+60 moedas! 🎁");say("Presente! Obrigada! 🎁🧸");render();playScene("gift","","🎁 Presente do dia!")};
 $("nameBtn").onclick=()=>{let n=$("nameInput").value.trim();if(n){S.name=n;say("Meu nome é "+n+"! 🌸");render();toast("Nome salvo!")}};
 $("resetBtn").onclick=()=>{if(confirm("Recomeçar do zero?")){localStorage.removeItem("bichinhoCell");location.reload()}};
